@@ -1,5 +1,6 @@
 local addon, shopping = ...
 local quests = shopping.quests
+local prof = shopping.professions
 local tasks
 local anywhere = "Anywhere"
 local locations = {
@@ -72,13 +73,14 @@ title:SetText("ForeverErrands")
 local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", -3, -3)
 
-local function input(label, y, width)
-    local caption = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    caption:SetPoint("TOPLEFT", 16, -y-5)
+local function input(label, y, width, parent, x)
+    parent, x = parent or win, x or 16
+    local caption = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    caption:SetPoint("TOPLEFT", x, -y-5)
     caption:SetText(label)
-    local box = CreateFrame("EditBox", nil, win, "InputBoxTemplate")
+    local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     box:SetSize(width, 24)
-    box:SetPoint("TOPLEFT", 84, -y)
+    box:SetPoint("TOPLEFT", x+68, -y)
     box:SetAutoFocus(false)
     box:SetScript("OnEscapePressed", box.ClearFocus)
     return box
@@ -87,6 +89,26 @@ end
 local task = input("Errand", 44, 278)
 local place = input("Where", 75, 181)
 place:SetText(anywhere)
+local form = CreateFrame("Frame", nil, win)
+form:SetPoint("TOPLEFT", 0, -106)
+form:SetSize(380, 52)
+form:Hide()
+local skill = input("Skill", 0, 140, form)
+local rank = input("Rank", 0, 57, form, 237)
+rank:SetNumeric(true)
+rank:SetMaxLetters(4)
+local hint = form:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+hint:SetPoint("TOPLEFT", 16, -30)
+prof.bind(win, task, skill, rank, hint)
+local function updateForm()
+    local visible = clean(place:GetText()):lower() == prof.label:lower()
+    if not visible and form:IsShown() then prof.reset() end
+    form:SetShown(visible)
+    win:SetHeight(visible and 458 or 404)
+end
+local body = CreateFrame("Frame", nil, win)
+body:SetPoint("BOTTOMLEFT")
+body:SetSize(380, 294)
 local menu = panel(win)
 menu:SetPoint("TOPLEFT", 78, -100)
 menu:SetFrameLevel(win:GetFrameLevel() + 20)
@@ -122,6 +144,7 @@ local function search(query)
     include(anywhere)
     include(shopping.label)
     include(quests.label)
+    include(prof.label)
     for _, name in ipairs(places()) do include(name) end
     for i = #tasks, 1, -1 do include(tasks[i].place) end
     for _, name in ipairs(locations) do include(name) end
@@ -130,6 +153,7 @@ end
 
 local function selectPlace(name)
     place:SetText(name)
+    updateForm()
     place:ClearFocus()
     menu:Hide()
     task:SetFocus()
@@ -162,6 +186,7 @@ place:SetScript("OnEditFocusGained", function(self)
     search("")
 end)
 place:SetScript("OnTextChanged", function(self, user)
+    updateForm()
     if user then search(clean(self:GetText()):lower()) end
 end)
 place:SetScript("OnEscapePressed", function(self)
@@ -178,8 +203,12 @@ button(win, "v", 266, 75, 26, function()
     end
 end)
 task:SetScript("OnEditFocusGained", function() menu:Hide() end)
-task:SetScript("OnTabPressed", function() place:SetFocus() end)
-task:SetScript("OnTextChanged", function()
+task:SetScript("OnTabPressed", function()
+    if form:IsShown() then skill:SetFocus() else place:SetFocus() end
+end)
+skill:SetScript("OnTabPressed", function() rank:SetFocus() end)
+task:SetScript("OnTextChanged", function(self, user)
+    if user and form:IsShown() then prof.editText() end
     if pickQuest then menu:Hide(); pickQuest = nil end
 end)
 
@@ -188,22 +217,22 @@ local refresh
 local function refreshIfOpen()
     if win:IsShown() then refresh() end
 end
-local filter = button(win, "Completed", 14, 366, 110, function()
+local filter = button(body, "Completed", 14, 256, 110, function()
     completed, page = not completed, 1
     refresh()
 end)
-local prev = button(win, "<", 250, 366, 30, function() page = page-1; refresh() end)
-local nextPage = button(win, ">", 336, 366, 30, function() page = page+1; refresh() end)
+local prev = button(body, "<", 250, 256, 30, function() page = page-1; refresh() end)
+local nextPage = button(body, ">", 336, 256, 30, function() page = page+1; refresh() end)
 local count = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-count:SetPoint("TOP", win, "TOPLEFT", 308, -372)
+count:SetPoint("TOP", body, "TOPLEFT", 308, -262)
 local empty = win:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-empty:SetPoint("CENTER", 0, -22)
+empty:SetPoint("CENTER", body, "CENTER", 0, 19)
 
 for i = 1, 6 do
-    local row = CreateFrame("Button", nil, win)
+    local row = CreateFrame("Button", nil, body)
     rows[i] = row
     row:SetSize(350, 40)
-    row:SetPoint("TOPLEFT", 15, -112-(i-1)*41)
+    row:SetPoint("TOPLEFT", 15, -2-(i-1)*41)
     row:SetHighlightTexture("Interface/QuestFrame/UI-QuestTitleHighlight")
     row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
     row.check:SetSize(26, 26)
@@ -220,6 +249,7 @@ for i = 1, 6 do
         GameTooltip:SetText(self.item.place)
         GameTooltip:AddLine(self.item.text, 1, 1, 1, true)
         if self.item.questID then quests.tooltip(self.item) end
+        if self.item.skill then GameTooltip:AddLine(prof.status(self.item)) end
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -227,6 +257,7 @@ for i = 1, 6 do
         row.item.done = not completed
         if row.item.itemID then shopping.sync(tasks) end
         if row.item.questID then quests.sync(tasks, refreshIfOpen) end
+        if row.item.skill then prof.sync(tasks, refreshIfOpen) end
         refresh()
     end)
 end
@@ -253,7 +284,7 @@ refresh = function()
         if item then
             row.check:SetChecked(completed)
             row.label:SetText(item.text)
-            row.location:SetText(item.questID and quests.status(item) or
+            row.location:SetText(item.skill and prof.status(item) or item.questID and quests.status(item) or
                 (here(item.place) and "|cff70ed94Here: " .. item.place .. "|r" or item.place))
         end
     end
@@ -310,6 +341,17 @@ end
 local function add()
     local text, name = clean(task:GetText()), clean(place:GetText())
     if text == "" then task:SetFocus(); return end
+    if name:lower() == prof.label:lower() then
+        menu:Hide()
+        if prof.save(tasks, text) then
+            task:SetText("")
+            task:SetFocus()
+            completed, page = false, 1
+            prof.sync(tasks, refreshIfOpen)
+            refresh()
+        end
+        return
+    end
     if name:lower() == quests.label:lower() then
         menu:Hide()
         addQuest(text, true)
@@ -329,6 +371,8 @@ local function add()
 end
 button(win, "Add", 298, 75, 68, add)
 task:SetScript("OnEnterPressed", add)
+rank:SetScript("OnEnterPressed", add)
+skill:SetScript("OnEnterPressed", function() rank:SetFocus() end)
 place:SetScript("OnEnterPressed", function()
     local query = clean(place:GetText()):lower()
     if menu:IsShown() and query ~= "" then
@@ -343,6 +387,8 @@ win:SetScript("OnHide", function()
     menu:Hide()
     task:ClearFocus()
     place:ClearFocus()
+    skill:ClearFocus()
+    rank:ClearFocus()
 end)
 SLASH_FOREVERERRANDS1 = "/todo"
 SLASH_FOREVERERRANDS2 = "/errands"
@@ -364,7 +410,7 @@ local inside = {}
 local function checkArrival()
     local current = {}
     for _, item in ipairs(tasks) do
-        if not item.done and not item.itemID and not item.questID and here(item.place) then
+        if not item.done and not item.itemID and not item.questID and not item.skill and here(item.place) then
             current[item.place] = true
             if not inside[item.place] then
                 local message = item.place .. ": " .. item.text
@@ -396,6 +442,7 @@ events:SetScript("OnEvent", function(self, event, name)
         if event == "PLAYER_ENTERING_WORLD" then
             shopping.sync(tasks)
             quests.sync(tasks, refreshIfOpen)
+            prof.sync(tasks, refreshIfOpen)
         end
         checkArrival()
     end

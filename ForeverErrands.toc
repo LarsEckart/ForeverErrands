@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: ForeverErrands
 ## Notes: A location-aware checklist. Type /todo to open.
-## Version: 0.3
+## Version: 0.4
 ## OptionalDeps: QuestieDB
 ## X-QuestieDB-Contract: 6
 ## SavedVariablesPerCharacter: ForeverErrandsDB
@@ -9,4 +9,5 @@
 Shared.lua
 Shopping.lua
 Quests.lua
+Professions.lua
 ForeverErrands.lua
