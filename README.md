@@ -13,6 +13,8 @@ A per-character checklist for WoW Forever.
 
 ## Examples
 
+Looking for bag upgrades? [Ideas & Recommendations](https://github.com/LarsEckart/ForeverErrands/blob/main/docs/ideas-and-recommendations.md) lists six quest rewards and the reminders to set before you start each chain.
+
 Type `/todo` to open the checklist, then use **Where** to choose when to be reminded.
 
 - **Location** — Enter “Train Polearms” and choose **Undercity**. Get a reminder when you enter the city.
