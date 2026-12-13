@@ -1,6 +1,6 @@
 # Ideas & Recommendations
 
-Choose **Quest** under **Where**, enter a quest title or numeric ID in **Errand**, and click **Add**. If several quests share a name, pick the matching ID.
+For example, to get the **Handmade Leather Bag** in Durotar, open `/todo`, choose **Quest** under **Where**, enter `791` (or `Carry Your Weight`) in **Errand**, and click **Add**. Enter the quest name, not the bag name. When you accept the quest, pickup reminders pause. Turning it in moves the errand to **Completed**.
 
 ## Early bags by starting zone
 
@@ -33,10 +33,21 @@ Track the start of the chain so you get the reminder before you pass the quest g
 
 Levels are planning milestones, not a guarantee that you can finish the chain solo. ForeverErrands uses QuestieDB's minimum pickup level, so **Stronger than Steel** can trigger at 23 even though it's a level 29 quest.
 
-### Two easy-to-miss chains
+### Updating a quest chain
 
-- **Cortello's Riddle:** All three steps have the same title. If you're partway through, choose **625** for the Soggy Scroll in Swamp of Sorrows or **626** for the Musty Scroll in Dustwallow Marsh.
-- **The Platinum Discs:** The first step (2278) has no usable coordinates in QuestieDB. Use the Badlands location reminder above before your dungeon run. After Uldaman, set **Quest** to **2439** for High Explorer Magellas in Ironforge or **2440** for Sage Truthseeker in Thunder Bluff.
+For the **Explorer's Knapsack**, all three quests are called **Cortello's Riddle**. Add the next step as a new errand rather than trying to edit the old one:
+
+1. **Starting out:** Open `/todo`, choose **Quest** under **Where**, enter `624` in **Errand**, and click **Add**. This points you to the ships in Stranglethorn Vale.
+2. **After turning in 624:** Leave the finished row in **Completed**. Choose **Quest** again, enter `625`, and click **Add** for the Soggy Scroll in Swamp of Sorrows.
+3. **After turning in 625:** Repeat with `626` for the Musty Scroll in Dustwallow Marsh. Turn in this last quest to earn the bag.
+
+If you've already accepted the next quest, its pickup reminder stays quiet. If you added the wrong step, check off that row and add the correct ID.
+
+### Switching from a location to a quest
+
+For the **Thawpelt Sack**, the first step of **The Platinum Discs** (2278) has no usable coordinates in QuestieDB. Choose **Badlands** under **Where**, enter `Read the Discs of Norgannon at the end of Uldaman` in **Errand**, and click **Add**.
+
+After the dungeon, check off the **Badlands** row yourself. Choose **Quest** under **Where**, enter `2439` for High Explorer Magellas in Ironforge (Alliance) or `2440` for Sage Truthseeker in Thunder Bluff (Horde), and click **Add**.
 
 ### Bonus: another 18-slot bag
 

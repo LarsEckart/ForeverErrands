@@ -15,9 +15,19 @@ A per-character checklist for WoW Forever.
 
 Looking for bag upgrades? [Ideas & Recommendations](https://github.com/LarsEckart/ForeverErrands/blob/main/docs/ideas-and-recommendations.md) lists early bags by starting zone and the reminders to set for later upgrades.
 
-Type `/todo` to open the checklist, then use **Where** to choose when to be reminded.
+Type `/todo` to open the checklist. Fill in **Errand**, choose **Where**, then click **Add**.
 
 - **Location** — Enter “Train Polearms” and choose **Undercity**. Get a reminder when you enter the city.
 - **Nearby vendor** — Enter “Simple Wood” and choose **Nearby vendor**. Get a heads-up when you’re within 60 yards of a known seller, before you open the shop.
 - **Quest** — Choose **Quest** and enter “Beach Bot”. Get a reminder when you reach level 55, when you enter Tanaris, and when you approach the Half-Buried Mech.
 - **Profession** — Choose **Profession**, Shift-click a pattern in your bags, check the skill requirement, and click **Add**. Bank it now and get reminded when your skill catches up and when you next open the bank.
+
+## Updating an errand
+
+Say you added **Buy Simple Wood** for **Undercity**, but now you'd rather be reminded near any seller. You can't edit a row in place, so replace it:
+
+1. Open `/todo`. Choose **Nearby vendor** under **Where**, enter `Simple Wood` in **Errand**, and click **Add**.
+2. Once the new row appears, check the box beside the old **Undercity** row to move it to **Completed**.
+3. When you buy the wood, check off the **Nearby vendor** row too. **Dismiss** only hides the popup; it keeps the errand active.
+
+Checked off the wrong row? Click **Completed**, uncheck it, then click **Active** to return to your list. For quest chains, see [how to move a reminder to the next quest](https://github.com/LarsEckart/ForeverErrands/blob/main/docs/ideas-and-recommendations.md#updating-a-quest-chain).
