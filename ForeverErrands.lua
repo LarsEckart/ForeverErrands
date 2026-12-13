@@ -1,4 +1,5 @@
-local addon = ...
+local addon, shopping = ...
+local quests = shopping.quests
 local tasks
 local anywhere = "Anywhere"
 local locations = {
@@ -91,23 +92,25 @@ menu:SetPoint("TOPLEFT", 78, -100)
 menu:SetFrameLevel(win:GetFrameLevel() + 20)
 menu:Hide()
 local options, matches, offset = {}, {}, 0
+local pickQuest
 
 local function drawMenu()
     for i, b in ipairs(options) do
         local name = matches[offset+i]
         if name then
-            b:SetText(name)
+            b:SetWidth(pickQuest and 278 or 207)
+            b:SetText(pickQuest and name.label or name)
             b:Show()
         else
             b:Hide()
         end
     end
-    menu:SetSize(215, 8 + 24 * math.min(#options, #matches))
+    menu:SetSize(pickQuest and 286 or 215, 8 + 24 * math.min(#options, #matches))
     menu:SetShown(#matches > 0)
 end
 
 local function search(query)
-    matches, offset = {}, 0
+    matches, offset, pickQuest = {}, 0, nil
     local seen = {}
     local function include(name)
         local key = name:lower()
@@ -117,6 +120,8 @@ local function search(query)
         end
     end
     include(anywhere)
+    include(shopping.label)
+    include(quests.label)
     for _, name in ipairs(places()) do include(name) end
     for i = #tasks, 1, -1 do include(tasks[i].place) end
     for _, name in ipairs(locations) do include(name) end
@@ -128,11 +133,23 @@ local function selectPlace(name)
     place:ClearFocus()
     menu:Hide()
     task:SetFocus()
+    if name == quests.label and task:GetText() == "" then
+        shopping.report("Enter a quest title or ID, e.g. Beach Bot or 84135.")
+    elseif name == shopping.label and task:GetText() == "" then
+        print("|cffffcc55ForeverErrands|r Enter an item name or ID, e.g. Simple Wood or 4470.")
+    end
 end
 
 for i = 1, 7 do
     options[i] = button(menu, "", 4, 4+(i-1)*24, 207, function(self)
-        selectPlace(self:GetText())
+        if pickQuest then
+            local finish, id = pickQuest, matches[offset + i].id
+            menu:Hide()
+            pickQuest = nil
+            finish(id)
+        else
+            selectPlace(self:GetText())
+        end
     end)
 end
 menu:EnableMouseWheel(true)
@@ -162,9 +179,15 @@ button(win, "v", 266, 75, 26, function()
 end)
 task:SetScript("OnEditFocusGained", function() menu:Hide() end)
 task:SetScript("OnTabPressed", function() place:SetFocus() end)
+task:SetScript("OnTextChanged", function()
+    if pickQuest then menu:Hide(); pickQuest = nil end
+end)
 
 local rows, page, completed = {}, 1, false
 local refresh
+local function refreshIfOpen()
+    if win:IsShown() then refresh() end
+end
 local filter = button(win, "Completed", 14, 366, 110, function()
     completed, page = not completed, 1
     refresh()
@@ -196,11 +219,14 @@ for i = 1, 6 do
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.item.place)
         GameTooltip:AddLine(self.item.text, 1, 1, 1, true)
+        if self.item.questID then quests.tooltip(self.item) end
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row.check:SetScript("OnClick", function()
         row.item.done = not completed
+        if row.item.itemID then shopping.sync(tasks) end
+        if row.item.questID then quests.sync(tasks, refreshIfOpen) end
         refresh()
     end)
 end
@@ -227,14 +253,73 @@ refresh = function()
         if item then
             row.check:SetChecked(completed)
             row.label:SetText(item.text)
-            row.location:SetText(here(item.place) and "|cff70ed94Here: " .. item.place .. "|r" or item.place)
+            row.location:SetText(item.questID and quests.status(item) or
+                (here(item.place) and "|cff70ed94Here: " .. item.place .. "|r" or item.place))
         end
     end
+end
+
+local function buy(input, fromWindow)
+    shopping.find(input, function(id, text)
+        local existing
+        for _, item in ipairs(tasks) do
+            if item.itemID == id then existing = item; break end
+        end
+        if existing then
+            existing.done = false
+        else
+            table.insert(tasks, {text = text, place = shopping.label, itemID = id})
+        end
+        shopping.sync(tasks)
+        print("|cffffcc55ForeverErrands|r Watching for nearby vendors: " .. text)
+        if win:IsShown() then
+            if fromWindow and clean(task:GetText()) == input then task:SetText("") end
+            completed, page = false, 1
+            refresh()
+        end
+    end)
+end
+
+local function addQuest(input, fromWindow)
+    local function choose(entries, finish)
+        if not win:IsShown() or clean(task:GetText()) ~= input or
+                clean(place:GetText()):lower() ~= quests.label:lower() then return end
+        place:ClearFocus()
+        task:ClearFocus()
+        matches, offset, pickQuest = entries, 0, finish
+        drawMenu()
+    end
+    quests.find(input, function(id, name, watch)
+        local existing
+        for _, item in ipairs(tasks) do
+            if item.questID == id then existing = item; break end
+        end
+        if not existing then
+            existing = {questID = id, text = name, place = quests.label}
+            table.insert(tasks, existing)
+        end
+        existing.done = false
+        quests.sync(tasks, refreshIfOpen, id, watch)
+        shopping.report(name .. ": " .. quests.status(existing))
+        if fromWindow and clean(task:GetText()) == input then task:SetText("") end
+        completed, page = false, 1
+        refreshIfOpen()
+    end, fromWindow and choose)
 end
 
 local function add()
     local text, name = clean(task:GetText()), clean(place:GetText())
     if text == "" then task:SetFocus(); return end
+    if name:lower() == quests.label:lower() then
+        menu:Hide()
+        addQuest(text, true)
+        return
+    end
+    if name:lower() == shopping.label:lower() then
+        menu:Hide()
+        buy(text, true)
+        return
+    end
     if name == "" or name:lower() == "anywhere" then name = anywhere end
     table.insert(tasks, {text = text, place = name})
     task:SetText("")
@@ -261,7 +346,12 @@ win:SetScript("OnHide", function()
 end)
 SLASH_FOREVERERRANDS1 = "/todo"
 SLASH_FOREVERERRANDS2 = "/errands"
-SlashCmdList.FOREVERERRANDS = function()
+SlashCmdList.FOREVERERRANDS = function(message)
+    if clean(message or ""):lower() == "debug" then shopping.debug(); return end
+    local input = clean(message or ""):match("^[Bb][Uu][Yy]%s+(.+)$")
+    if input then buy(input); return end
+    local quest = clean(message or ""):match("^[Qq][Uu][Ee][Ss][Tt]%s+(.+)$")
+    if quest then addQuest(quest); return end
     if win:IsShown() then win:Hide(); return end
     completed, page = false, 1
     refresh()
@@ -274,7 +364,7 @@ local inside = {}
 local function checkArrival()
     local current = {}
     for _, item in ipairs(tasks) do
-        if not item.done and here(item.place) then
+        if not item.done and not item.itemID and not item.questID and here(item.place) then
             current[item.place] = true
             if not inside[item.place] then
                 local message = item.place .. ": " .. item.text
@@ -303,6 +393,10 @@ events:SetScript("OnEvent", function(self, event, name)
         self:RegisterEvent("ZONE_CHANGED_INDOORS")
         self:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     else
+        if event == "PLAYER_ENTERING_WORLD" then
+            shopping.sync(tasks)
+            quests.sync(tasks, refreshIfOpen)
+        end
         checkArrival()
     end
 end)
