@@ -1,8 +1,24 @@
 # Ideas & Recommendations
 
-## Bag upgrades while leveling
+Choose **Quest** under **Where**, enter a quest title or numeric ID in **Errand**, and click **Add**. If several quests share a name, pick the matching ID.
 
-Choose **Quest** under **Where**, enter the **first quest** below in **Errand**, and click **Add**. You can paste the numeric ID instead of the title. If several quests share a name, pick the matching ID.
+## Early bags by starting zone
+
+Find your starting zone and set a reminder for the quest that rewards the bag.
+
+| Starting zone | Bag | Quest | Quest ID | Quest giver |
+|---|---|---|---:|---|
+| Dun Morogh | Canvas Latchbag | Grund and Gozwin | 97277 | Grund Drokda |
+| Durotar | Handmade Leather Bag | Carry Your Weight | 791 | Furl Scornbrow |
+| Elwynn Forest | Book Bag | Book Return | 91775 | Marshal Dughan |
+| Mulgore | Scorched Leather Pouch | Grace of An'she and Mu'sha | 95805 | Seer Graytongue |
+| Teldrassil | Soft Saber Sack | Soft Saber Pelts | 87288 | Aldia |
+| Tirisfal Glades | Collecting Basket | Sticks and Bones | 86784 | Deathguard Bartholomew |
+| Zephras Isle | Simple Leather Satchel | The Problem With Prideclaws | 92515 | Indari Sunseam |
+
+A reminder can appear before you've finished a prerequisite. If the quest isn't offered yet, check **Shhh! We're Hunting Kobolds** in Elwynn Forest, **Rites of the Earthmother** in Mulgore, or **Welcome to Shen'dar Village** on Zephras Isle.
+
+## Bag upgrades while leveling
 
 Track the start of the chain so you get the reminder before you pass the quest giver. ForeverErrands marks that step complete when you turn it in; it doesn't automatically track the rest of the chain.
 
