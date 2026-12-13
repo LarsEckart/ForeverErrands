@@ -54,3 +54,11 @@ After the dungeon, check off the **Badlands** row yourself. Choose **Quest** und
 For the **Barkskin Satchel**, track **Balance Through Strength** (93952) at level 54. Find Brerufa in Mount Hyjal (20.6, 71.7). The bag isn't a direct quest reward: reach Honored with Barkskin Burrow and save 15 Deadwood Tribal Beads to trade with Dala Fairmaw.
 
 See [MistTrek's four-bag guide](https://wow.misttrek.com/forever/stories/four-bags-for-sixty-eight-slots) for the longer routes and reputation tips.
+
+## Artisan Cooking: Clamlette Surprise
+
+[Clamlette Surprise](https://www.wowhead.com/forever/quest=6610/clamlette-surprise) unlocks Artisan Cooking at level 35 with 225 Cooking. Gather **12 Giant Eggs**, **10 Zesty Clam Meat**, and **20 Alterac Swiss** before you visit Dirge Quikcleave in Gadgetzan, Tanaris (52.6, 28.1).
+
+1. Open `/todo`, choose **Quest** under **Where**, enter `6610` in **Errand**, and click **Add**. This tracks the quest pickup, not your Cooking skill or ingredient counts.
+2. Add a separate **Nearby vendor** errand for `Alterac Swiss` to get a heads-up near a known seller. Check it off yourself once you have all 20.
+3. Accept the quest from Dirge to pause pickup reminders. Turn it in to move the quest errand to **Completed**.

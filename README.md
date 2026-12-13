@@ -19,7 +19,7 @@ Type `/todo` to open the checklist. Fill in **Errand**, choose **Where**, then c
 
 - **Location** — Enter “Train Polearms” and choose **Undercity**. Get a reminder when you enter the city.
 - **Nearby vendor** — Enter “Simple Wood” and choose **Nearby vendor**. Get a heads-up when you’re within 60 yards of a known seller, before you open the shop.
-- **Quest** — Choose **Quest** and enter “Beach Bot”. Get a reminder when you reach level 55, when you enter Tanaris, and when you approach the Half-Buried Mech.
+- **Quest** — Choose **Quest** and enter “Beach Bot”. Get a reminder when you reach level 55, when you enter Tanaris, and when you approach the Half-Buried Mech. For a quest you can gather materials for ahead of time, see [Clamlette Surprise](https://github.com/LarsEckart/ForeverErrands/blob/main/docs/ideas-and-recommendations.md#artisan-cooking-clamlette-surprise).
 - **Profession** — Choose **Profession**, Shift-click a pattern in your bags, check the skill requirement, and click **Add**. Bank it now and get reminded when your skill catches up and when you next open the bank.
 
 ## Updating an errand
