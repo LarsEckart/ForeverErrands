@@ -1,0 +1,308 @@
+local addon = ...
+local tasks
+local anywhere = "Anywhere"
+local locations = {
+    "Booty Bay", "Undercity", "Orgrimmar", "Thunder Bluff", "Stormwind City",
+    "Ironforge", "Darnassus", "Ratchet", "Gadgetzan", "The Crossroads",
+    "Tarren Mill", "Grom'gol Base Camp", "Brill", "Goldshire", "Darkshire",
+    "Lakeshire", "Menethil Harbor", "Southshore", "Everlook", "Freewind Post",
+    "Camp Taurajo", "Stonard", "Kargath", "Cenarion Hold", "Auberdine",
+    "Aerie Peak", "Light's Hope Chapel", "Marshal's Refuge", "Feathermoon Stronghold",
+    "Alterac Mountains", "Arathi Highlands", "Ashenvale", "Azshara", "Badlands",
+    "Blasted Lands", "Burning Steppes", "Darkshore", "Deadwind Pass", "Desolace",
+    "Dun Morogh", "Durotar", "Duskwood", "Dustwallow Marsh", "Eastern Plaguelands",
+    "Elwynn Forest", "Felwood", "Feralas", "Hillsbrad Foothills", "Loch Modan",
+    "Moonglade", "Mulgore", "Redridge Mountains", "Searing Gorge", "Silithus",
+    "Silverpine Forest", "Stonetalon Mountains", "Stranglethorn Vale",
+    "Swamp of Sorrows", "Tanaris", "Teldrassil", "The Barrens", "The Hinterlands",
+    "Thousand Needles", "Tirisfal Glades", "Un'Goro Crater", "Western Plaguelands",
+    "Westfall", "Wetlands", "Winterspring",
+}
+table.sort(locations)
+
+local function clean(text)
+    return (text:gsub("|", ""):match("^%s*(.-)%s*$"))
+end
+
+local function places()
+    return { GetSubZoneText() or "", GetZoneText() or "", GetRealZoneText() or "" }
+end
+
+local function here(place)
+    if place == anywhere then return false end
+    for _, name in ipairs(places()) do
+        if name:lower() == place:lower() then return true end
+    end
+    return false
+end
+
+local function panel(parent, name)
+    local f = CreateFrame("Frame", name, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(.045, .055, .075, .98)
+    f:SetBackdropBorderColor(.52, .4, .2)
+    f:EnableMouse(true)
+    return f
+end
+
+local function button(parent, text, x, y, width, click)
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(width, 24)
+    b:SetPoint("TOPLEFT", x, -y)
+    b:SetText(text)
+    b:SetScript("OnClick", click)
+    return b
+end
+
+local win = panel(UIParent, "ForeverErrandsFrame")
+win:SetSize(380, 404)
+win:SetPoint("CENTER")
+win:SetFrameStrata("DIALOG")
+win:SetMovable(true)
+win:SetClampedToScreen(true)
+win:RegisterForDrag("LeftButton")
+win:SetScript("OnDragStart", win.StartMoving)
+win:SetScript("OnDragStop", win.StopMovingOrSizing)
+win:Hide()
+table.insert(UISpecialFrames, "ForeverErrandsFrame")
+local title = win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+title:SetPoint("TOPLEFT", 16, -14)
+title:SetText("ForeverErrands")
+local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
+close:SetPoint("TOPRIGHT", -3, -3)
+
+local function input(label, y, width)
+    local caption = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    caption:SetPoint("TOPLEFT", 16, -y-5)
+    caption:SetText(label)
+    local box = CreateFrame("EditBox", nil, win, "InputBoxTemplate")
+    box:SetSize(width, 24)
+    box:SetPoint("TOPLEFT", 84, -y)
+    box:SetAutoFocus(false)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    return box
+end
+
+local task = input("Errand", 44, 278)
+local place = input("Where", 75, 181)
+place:SetText(anywhere)
+local menu = panel(win)
+menu:SetPoint("TOPLEFT", 78, -100)
+menu:SetFrameLevel(win:GetFrameLevel() + 20)
+menu:Hide()
+local options, matches, offset = {}, {}, 0
+
+local function drawMenu()
+    for i, b in ipairs(options) do
+        local name = matches[offset+i]
+        if name then
+            b:SetText(name)
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    menu:SetSize(215, 8 + 24 * math.min(#options, #matches))
+    menu:SetShown(#matches > 0)
+end
+
+local function search(query)
+    matches, offset = {}, 0
+    local seen = {}
+    local function include(name)
+        local key = name:lower()
+        if key ~= "" and not seen[key] and key:find(query, 1, true) then
+            seen[key] = true
+            table.insert(matches, name)
+        end
+    end
+    include(anywhere)
+    for _, name in ipairs(places()) do include(name) end
+    for i = #tasks, 1, -1 do include(tasks[i].place) end
+    for _, name in ipairs(locations) do include(name) end
+    drawMenu()
+end
+
+local function selectPlace(name)
+    place:SetText(name)
+    place:ClearFocus()
+    menu:Hide()
+    task:SetFocus()
+end
+
+for i = 1, 7 do
+    options[i] = button(menu, "", 4, 4+(i-1)*24, 207, function(self)
+        selectPlace(self:GetText())
+    end)
+end
+menu:EnableMouseWheel(true)
+menu:SetScript("OnMouseWheel", function(_, delta)
+    offset = math.max(0, math.min(#matches-#options, offset-delta))
+    drawMenu()
+end)
+place:SetScript("OnEditFocusGained", function(self)
+    self:HighlightText()
+    search("")
+end)
+place:SetScript("OnTextChanged", function(self, user)
+    if user then search(clean(self:GetText()):lower()) end
+end)
+place:SetScript("OnEscapePressed", function(self)
+    menu:Hide()
+    self:ClearFocus()
+end)
+button(win, "v", 266, 75, 26, function()
+    if menu:IsShown() then
+        menu:Hide()
+        place:ClearFocus()
+    else
+        place:SetFocus()
+        search("")
+    end
+end)
+task:SetScript("OnEditFocusGained", function() menu:Hide() end)
+task:SetScript("OnTabPressed", function() place:SetFocus() end)
+
+local rows, page, completed = {}, 1, false
+local refresh
+local filter = button(win, "Completed", 14, 366, 110, function()
+    completed, page = not completed, 1
+    refresh()
+end)
+local prev = button(win, "<", 250, 366, 30, function() page = page-1; refresh() end)
+local nextPage = button(win, ">", 336, 366, 30, function() page = page+1; refresh() end)
+local count = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+count:SetPoint("TOP", win, "TOPLEFT", 308, -372)
+local empty = win:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+empty:SetPoint("CENTER", 0, -22)
+
+for i = 1, 6 do
+    local row = CreateFrame("Button", nil, win)
+    rows[i] = row
+    row:SetSize(350, 40)
+    row:SetPoint("TOPLEFT", 15, -112-(i-1)*41)
+    row:SetHighlightTexture("Interface/QuestFrame/UI-QuestTitleHighlight")
+    row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+    row.check:SetSize(26, 26)
+    row.check:SetPoint("LEFT")
+    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.label:SetPoint("TOPLEFT", 32, -4)
+    row.label:SetSize(315, 16)
+    row.label:SetJustifyH("LEFT")
+    row.label:SetWordWrap(false)
+    row.location = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.location:SetPoint("TOPLEFT", 32, -22)
+    row:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.item.place)
+        GameTooltip:AddLine(self.item.text, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row.check:SetScript("OnClick", function()
+        row.item.done = not completed
+        refresh()
+    end)
+end
+
+refresh = function()
+    local visible = {}
+    for i = #tasks, 1, -1 do
+        local item = tasks[i]
+        if (item.done or false) == completed then table.insert(visible, item) end
+    end
+    local pages = math.max(1, math.ceil(#visible/#rows))
+    page = math.max(1, math.min(page, pages))
+    prev:SetEnabled(page > 1)
+    nextPage:SetEnabled(page < pages)
+    count:SetText(page .. "/" .. pages)
+    filter:SetText(completed and "Active" or "Completed")
+    title:SetText(completed and "Completed errands" or "ForeverErrands")
+    empty:SetText(completed and "No completed errands." or "All caught up!")
+    empty:SetShown(#visible == 0)
+    for i, row in ipairs(rows) do
+        local item = visible[(page-1)*#rows+i]
+        row.item = item
+        row:SetShown(item ~= nil)
+        if item then
+            row.check:SetChecked(completed)
+            row.label:SetText(item.text)
+            row.location:SetText(here(item.place) and "|cff70ed94Here: " .. item.place .. "|r" or item.place)
+        end
+    end
+end
+
+local function add()
+    local text, name = clean(task:GetText()), clean(place:GetText())
+    if text == "" then task:SetFocus(); return end
+    if name == "" or name:lower() == "anywhere" then name = anywhere end
+    table.insert(tasks, {text = text, place = name})
+    task:SetText("")
+    selectPlace(name)
+    completed, page = false, 1
+    refresh()
+end
+button(win, "Add", 298, 75, 68, add)
+task:SetScript("OnEnterPressed", add)
+place:SetScript("OnEnterPressed", function()
+    local query = clean(place:GetText()):lower()
+    if menu:IsShown() and query ~= "" then
+        for _, name in ipairs(matches) do
+            if name:lower() == query then selectPlace(name); add(); return end
+        end
+        if #matches == 1 then selectPlace(matches[1]) end
+    end
+    add()
+end)
+win:SetScript("OnHide", function()
+    menu:Hide()
+    task:ClearFocus()
+    place:ClearFocus()
+end)
+SLASH_FOREVERERRANDS1 = "/todo"
+SLASH_FOREVERERRANDS2 = "/errands"
+SlashCmdList.FOREVERERRANDS = function()
+    if win:IsShown() then win:Hide(); return end
+    completed, page = false, 1
+    refresh()
+    win:Show()
+    task:SetFocus()
+end
+
+-- Track locations rather than events: several zone events can fire per crossing.
+local inside = {}
+local function checkArrival()
+    local current = {}
+    for _, item in ipairs(tasks) do
+        if not item.done and here(item.place) then
+            current[item.place] = true
+            if not inside[item.place] then
+                local message = item.place .. ": " .. item.text
+                print("|cffffcc55ForeverErrands|r " .. message .. "  (/todo)")
+                UIErrorsFrame:AddMessage(message, 1, .82, .25)
+            end
+        end
+    end
+    inside = current
+    if win:IsShown() then refresh() end
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:SetScript("OnEvent", function(self, event, name)
+    if event == "ADDON_LOADED" then
+        if name ~= addon then return end
+        self:UnregisterEvent(event)
+        ForeverErrandsDB = ForeverErrandsDB or {
+            { place = "Booty Bay", text = "Buy Expert Fishing" },
+            { place = "Undercity", text = "Train Polearms" },
+        }
+        tasks = ForeverErrandsDB
+        self:RegisterEvent("PLAYER_ENTERING_WORLD")
+        self:RegisterEvent("ZONE_CHANGED")
+        self:RegisterEvent("ZONE_CHANGED_INDOORS")
+        self:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    else
+        checkArrival()
+    end
+end)

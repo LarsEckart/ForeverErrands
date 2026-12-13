@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: ForeverErrands
+## Notes: A location-aware checklist. Type /todo to open.
+## Version: 0.1
+## SavedVariablesPerCharacter: ForeverErrandsDB
+
+ForeverErrands.lua
