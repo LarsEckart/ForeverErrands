@@ -429,10 +429,7 @@ events:SetScript("OnEvent", function(self, event, name)
     if event == "ADDON_LOADED" then
         if name ~= addon then return end
         self:UnregisterEvent(event)
-        ForeverErrandsDB = ForeverErrandsDB or {
-            { place = "Booty Bay", text = "Buy Expert Fishing" },
-            { place = "Undercity", text = "Train Polearms" },
-        }
+        ForeverErrandsDB = ForeverErrandsDB or {}
         tasks = ForeverErrandsDB
         self:RegisterEvent("PLAYER_ENTERING_WORLD")
         self:RegisterEvent("ZONE_CHANGED")
