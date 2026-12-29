@@ -93,6 +93,11 @@ local function check(debugMode)
     if not inspect then updateCard() end
 end
 
+function shopping.hasSeller(id, map)
+    local watch = watched[id]
+    return watch and watch.maps[map] ~= nil
+end
+
 function shopping.debug()
     check(true)
 end

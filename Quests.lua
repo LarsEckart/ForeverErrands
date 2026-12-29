@@ -195,6 +195,11 @@ function quests.sync(tasks, onChange, preparedID, prepared)
     if next(watches) and not ticker then ticker = C_Timer.NewTicker(2, function() check() end) end
 end
 
+function quests.hasStarter(id, map)
+    local watch = watches[id]
+    return watch and watch.maps[map] ~= nil
+end
+
 function quests.status(task)
     local watch = watches[task.questID]
     if not watch then return task.done and "Quest completed" or "Quest paused" end

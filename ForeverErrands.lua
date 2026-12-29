@@ -30,9 +30,9 @@ local function places()
     return { GetSubZoneText() or "", GetZoneText() or "", GetRealZoneText() or "" }
 end
 
-local function here(place)
+local function here(place, names)
     if place == anywhere then return false end
-    for _, name in ipairs(places()) do
+    for _, name in ipairs(names) do
         if name:lower() == place:lower() then return true end
     end
     return false
@@ -330,12 +330,28 @@ for i = 1, 6 do
     end)
 end
 
+local function isLocal(item, names, map)
+    if item.itemID then return shopping.hasSeller(item.itemID, map) end
+    if item.questID then return quests.hasStarter(item.questID, map) end
+    return not item.skill and here(item.place, names)
+end
+
 refresh = function()
-    local visible = {}
+    local names = places()
+    local map = not completed and C_Map.GetBestMapForUnit("player")
+    local visible, others = {}, {}
+    -- Group before paging, keeping newest first without moving saved errands.
     for i = #tasks, 1, -1 do
         local item = tasks[i]
-        if (item.done or false) == completed then table.insert(visible, item) end
+        if (item.done or false) == completed then
+            if completed or isLocal(item, names, map) then
+                table.insert(visible, item)
+            else
+                table.insert(others, item)
+            end
+        end
     end
+    for _, item in ipairs(others) do table.insert(visible, item) end
     local pages = math.max(1, math.ceil(#visible/#rows))
     page = math.max(1, math.min(page, pages))
     prev:SetEnabled(page > 1)
@@ -353,7 +369,7 @@ refresh = function()
             row.check:SetChecked(completed)
             row.label:SetText(item.text)
             row.location:SetText(item.skill and prof.status(item) or item.questID and quests.status(item) or
-                (here(item.place) and "|cff70ed94Here: " .. item.place .. "|r" or item.place))
+                (here(item.place, names) and "|cff70ed94Here: " .. item.place .. "|r" or item.place))
         end
     end
 end
@@ -485,9 +501,9 @@ end
 -- Track locations rather than events: several zone events can fire per crossing.
 local inside = {}
 local function checkArrival()
-    local current = {}
+    local current, names = {}, places()
     for _, item in ipairs(tasks) do
-        if not item.done and not item.itemID and not item.questID and not item.skill and here(item.place) then
+        if not item.done and not item.itemID and not item.questID and not item.skill and here(item.place, names) then
             current[item.place] = true
             if not inside[item.place] then
                 local message = item.place .. ": " .. item.text
