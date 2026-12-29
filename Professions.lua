@@ -214,7 +214,7 @@ function prof.bind(win, task, skill, target, hint)
             item.recipeSpell = spell and spell > 0 and spell or nil
         end
         prof.reset()
-        return true
+        return item
     end
     prof.reset()
 end

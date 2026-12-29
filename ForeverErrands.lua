@@ -212,6 +212,65 @@ task:SetScript("OnTextChanged", function(self, user)
     if pickQuest then menu:Hide(); pickQuest = nil end
 end)
 
+-- The same editor serves the add form and saved rows. Only Save changes a note.
+local draft, editing
+local editor = panel(win)
+editor:SetAllPoints(win)
+editor:SetFrameLevel(win:GetFrameLevel() + 30)
+editor:Hide()
+local heading = editor:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+heading:SetPoint("TOPLEFT", 16, -16)
+heading:SetText("Description")
+local subject = editor:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+subject:SetPoint("TOPLEFT", 16, -46)
+subject:SetWidth(348)
+subject:SetJustifyH("LEFT")
+subject:SetMaxLines(2)
+local scroll = CreateFrame("ScrollFrame", nil, editor, "InputScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", 20, -90)
+scroll:SetSize(340, 244)
+local note = scroll.EditBox
+note:SetWidth(320)
+note:SetAutoFocus(false)
+note:SetMultiLine(true)
+note:SetMaxLetters(500)
+local function openDescription(item)
+    menu:Hide()
+    editing = item
+    local text = item and item.description or nil
+    if not item then text = draft end
+    subject:SetText(item and item.text or clean(task:GetText()))
+    editor:Show()
+    note:SetText(text or "")
+    note:SetCursorPosition(0)
+    note:SetFocus()
+end
+local describe = button(win, "Description", 221, 8, 120, function() openDescription() end)
+local function setDraft(value)
+    draft = value
+    describe:SetText(value and "Edit description" or "Description")
+end
+local function cancel()
+    note:ClearFocus()
+    editor:Hide()
+    editing = nil
+end
+note:SetScript("OnEscapePressed", cancel)
+button(editor, "Cancel", 176, 360, 90, cancel)
+button(editor, "Save", 274, 360, 90, function()
+    local text = clean(note:GetText())
+    if text == "" then text = nil end
+    if editing then editing.description = text else setDraft(text) end
+    cancel()
+end)
+
+-- Lookups may finish later. Keep the note with the submitted errand.
+local function applyDraft(item, text)
+    if not text then return end
+    item.description = text
+    if draft == text then setDraft(nil) end
+end
+
 local rows, page, completed = {}, 1, false
 local refresh
 local function refreshIfOpen()
@@ -248,11 +307,20 @@ for i = 1, 6 do
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.item.place)
         GameTooltip:AddLine(self.item.text, 1, 1, 1, true)
+        if self.item.description then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(self.item.description, 1, 1, 1, true)
+        end
         if self.item.questID then quests.tooltip(self.item) end
         if self.item.skill then GameTooltip:AddLine(prof.status(self.item)) end
+        GameTooltip:AddLine("Click to edit description", .6, .8, 1)
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row:SetScript("OnClick", function(self)
+        GameTooltip:Hide()
+        openDescription(self.item)
+    end)
     row.check:SetScript("OnClick", function()
         row.item.done = not completed
         if row.item.itemID then shopping.sync(tasks) end
@@ -291,6 +359,7 @@ refresh = function()
 end
 
 local function buy(input, fromWindow)
+    local description = fromWindow and draft
     shopping.find(input, function(id, text)
         local existing
         for _, item in ipairs(tasks) do
@@ -299,8 +368,10 @@ local function buy(input, fromWindow)
         if existing then
             existing.done = false
         else
-            table.insert(tasks, {text = text, place = shopping.label, itemID = id})
+            existing = {text = text, place = shopping.label, itemID = id}
+            table.insert(tasks, existing)
         end
+        applyDraft(existing, description)
         shopping.sync(tasks)
         print("|cffffcc55ForeverErrands|r Watching for nearby vendors: " .. text)
         if win:IsShown() then
@@ -312,6 +383,7 @@ local function buy(input, fromWindow)
 end
 
 local function addQuest(input, fromWindow)
+    local description = fromWindow and draft
     local function choose(entries, finish)
         if not win:IsShown() or clean(task:GetText()) ~= input or
                 clean(place:GetText()):lower() ~= quests.label:lower() then return end
@@ -330,6 +402,7 @@ local function addQuest(input, fromWindow)
             table.insert(tasks, existing)
         end
         existing.done = false
+        applyDraft(existing, description)
         quests.sync(tasks, refreshIfOpen, id, watch)
         shopping.report(name .. ": " .. quests.status(existing))
         if fromWindow and clean(task:GetText()) == input then task:SetText("") end
@@ -343,7 +416,9 @@ local function add()
     if text == "" then task:SetFocus(); return end
     if name:lower() == prof.label:lower() then
         menu:Hide()
-        if prof.save(tasks, text) then
+        local saved = prof.save(tasks, text)
+        if saved then
+            applyDraft(saved, draft)
             task:SetText("")
             task:SetFocus()
             completed, page = false, 1
@@ -363,7 +438,8 @@ local function add()
         return
     end
     if name == "" or name:lower() == "anywhere" then name = anywhere end
-    table.insert(tasks, {text = text, place = name})
+    table.insert(tasks, {text = text, place = name, description = draft})
+    setDraft(nil)
     task:SetText("")
     selectPlace(name)
     completed, page = false, 1
@@ -384,6 +460,7 @@ place:SetScript("OnEnterPressed", function()
     add()
 end)
 win:SetScript("OnHide", function()
+    cancel()
     menu:Hide()
     task:ClearFocus()
     place:ClearFocus()

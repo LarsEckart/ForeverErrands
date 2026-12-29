@@ -15,7 +15,9 @@ A per-character checklist for WoW Forever.
 
 Looking for bag upgrades? [Ideas & Recommendations](https://github.com/LarsEckart/ForeverErrands/blob/main/docs/ideas-and-recommendations.md) lists early bags by starting zone and the reminders to set for later upgrades.
 
-Type `/todo` to open the checklist. Fill in **Errand**, choose **Where**, then click **Add**.
+Type `/todo` to open the checklist. Fill in **Errand**, choose **Where**, then click **Add**. To add a note first, click **Description**, type one or more lines, and click **Save**.
+
+Hover over an errand to read its note. Click the row (not the checkbox) to edit it, even under **Completed**. Save an empty description to remove it.
 
 - **Location** — Enter “Train Polearms” and choose **Undercity**. Get a reminder when you enter the city.
 - **Nearby vendor** — Enter “Simple Wood” and choose **Nearby vendor**. Get a heads-up when you’re within 60 yards of a known seller, before you open the shop.
@@ -24,7 +26,7 @@ Type `/todo` to open the checklist. Fill in **Errand**, choose **Where**, then c
 
 ## Updating an errand
 
-Say you added **Buy Simple Wood** for **Undercity**, but now you'd rather be reminded near any seller. You can't edit a row in place, so replace it:
+Say you added **Buy Simple Wood** for **Undercity**, but now you'd rather be reminded near any seller. To change the reminder type, replace the row:
 
 1. Open `/todo`. Choose **Nearby vendor** under **Where**, enter `Simple Wood` in **Errand**, and click **Add**.
 2. Once the new row appears, check the box beside the old **Undercity** row to move it to **Completed**.
